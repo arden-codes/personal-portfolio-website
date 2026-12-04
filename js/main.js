@@ -1,37 +1,42 @@
 const projects = [
     {
         title: "Tic Tac Toe",
-        description: "A classic Tic-Tac-Toe game built with vanilla HTML, CSS, and JavaScript. Play against a computer opponent or challenge a friend in two-player mode.",
+        description: "Play the computer or a friend.",
+        tags: ["HTML", "CSS", "JavaScript"],
         imageUrl: "./images/tic-tac-toe.jpg",
         liveUrl: "https://tictactoe-byarden.netlify.app/",
         codeUrl: "https://github.com/arden-codes/tic-tac-toe"
     },
     {
         title: "Quiz Game",
-        description: "An interactive trivia quiz app built with vanilla HTML, CSS, and JavaScript. Choose a category, difficulty, and number of questions, then test your knowledge with multiple-choice questions powered by the Open Trivia Database API.",
+        description: "Test your knowledge with a customizable trivia quiz.",
+        tags: ["HTML", "CSS", "JavaScript", "API"],
         imageUrl: "./images/quiz-game.jpg",
         liveUrl: "https://quizgame-byarden.netlify.app/",
         codeUrl: "https://github.com/arden-codes/quiz-game"
     },
     {
         title: "Todo List",
-        description: "A clean, minimal task management web app built with Flask. Designed to help you stay organised without the clutter — just add your tasks, track them, and get things done.",
+        description: "A minimal task app. Add, track, finish.",
+        tags: ["Python", "Flask"],
         imageUrl: "./images/todo-list.jpg",
         liveUrl: "https://arden002.pythonanywhere.com/",
         codeUrl: "https://github.com/ramizhasan002/todo-list"
     },
     {
-        title: "Weather CLI (Python)",
-        description: "A simple yet robust command-line interface (CLI) tool built with Python to fetch and display real-time weather data from the OpenWeatherMap API.",
+        title: "Weather CLI",
+        description: "Live weather in your terminal.",
+        tags: ["Python", "API"],
         imageUrl: "./images/weather-cli.jpg",
         liveUrl: "",
         codeUrl: "https://github.com/arden-codes/weather-cli"
     },
 
     {
-        title: "Portfolio Project (This Website!)",
-        description: "A responsive personal portfolio built from scratch using HTML, CSS, and vanilla JavaScript. Features a dynamic theme switcher and is populated by a JavaScript data structure.",
-        imageUrl: "./images/portfolio.jpg",
+        title: "This Portfolio",
+        description: "Built from scratch. No frameworks.",
+        tags: ["HTML", "CSS", "JavaScript"],
+        imageUrl: "./images/profile-picture.jpg",
         liveUrl: "https://ardencodes.netlify.app/",
         codeUrl: "https://github.com/arden-codes/personal-portfolio-website"
     }
@@ -67,60 +72,80 @@ nav.querySelectorAll('a').forEach(link => {
 });
 
 
+// Each row is a button. Clicking it opens that project and closes the others.
 const renderProjects = () => {
-    let allProjectsHTML = '';
+    projectsContainer.innerHTML = projects.map((project, index) => {
+        const isOpen = index === 0; // the first project starts open
 
-    projects.forEach(project => {
-        let projectCardHTML = ''
+        const liveLink = project.liveUrl
+            ? `<a href="${project.liveUrl}" target="_blank" rel="noopener">Live Demo</a>`
+            : '';
 
-        if (project.liveUrl) {
-            projectCardHTML = `
-            <div class="project-card">
-                <img src="${project.imageUrl}" alt="Screenshot of the ${project.title} project" class="project-image">
-    
-                <div class="project-info">
-                    <h3>${project.title}</h3>
-                    <p>${project.description}</p>
-                </div>
-    
-                <div class="project-links">
-                    <a href="${project.liveUrl}" target="_blank">Live Demo</a>
-                    <a href="${project.codeUrl}" target="_blank">View Code</a>
-                </div>
-            </div>
-            `
-        } else {
-            projectCardHTML = `
-            <div class="project-card">
-                <img src="${project.imageUrl}" alt="Screenshot of the ${project.title} project" class="project-image">
-            
-                <div class="project-info">
-                    <h3>${project.title}</h3>
-                    <p>${project.description}</p>
-                </div>
-            
-                <div class="project-links">
-                    <a href="${project.codeUrl}" target="_blank">View Code</a>
+        return `
+        <li class="project${isOpen ? ' is-open' : ''}">
+            <button class="project-head" id="project-head-${index}" aria-expanded="${isOpen}" aria-controls="project-panel-${index}">
+                <span class="project-name">${project.title}</span>
+                <span class="project-tags">${project.tags.join(', ')}</span>
+                <span class="project-icon" aria-hidden="true"></span>
+            </button>
+
+            <div class="project-panel" id="project-panel-${index}" role="region" aria-labelledby="project-head-${index}"${isOpen ? '' : ' inert'}>
+                <div class="project-panel-inner">
+                    <img src="${project.imageUrl}" alt="Screenshot of the ${project.title} project" class="project-image" loading="lazy">
+
+                    <div class="project-body">
+                        <p>${project.description}</p>
+                        <div class="project-links">
+                            ${liveLink}
+                            <a href="${project.codeUrl}" target="_blank" rel="noopener">View Code</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            `
-        }
-
-        allProjectsHTML += projectCardHTML;
-    });
-
-    projectsContainer.innerHTML = allProjectsHTML;
+        </li>
+        `;
+    }).join('');
 };
 
+// open or close one project row. 'inert' stops keyboard focus
+// from reaching the links inside a closed row.
+const setProjectOpen = (item, open) => {
+    item.classList.toggle('is-open', open);
+    item.querySelector('.project-head').setAttribute('aria-expanded', open);
+    item.querySelector('.project-panel').inert = !open;
+};
 
-themeToggle.addEventListener("click", (() => {
-    const newTheme = themeToggle.checked ? 'dark' : 'light'; // This is a ternary operator
+// one click listener on the whole list.
+projectsContainer.addEventListener('click', (event) => {
+    const head = event.target.closest('.project-head');
+    if (!head) return;
 
-    // A ternary operator is a compact way of writing a simple if...else statement. Its syntax is: condition ? value_if_true : value_if_false
+    const item = head.closest('.project');
+    const shouldOpen = !item.classList.contains('is-open');
 
-    htmlElement.setAttribute('data-theme', newTheme);
+    projectsContainer.querySelectorAll('.project').forEach(other => setProjectOpen(other, false));
+    setProjectOpen(item, shouldOpen);
+});
+
+
+// setTheme applies the theme and tells screen readers whether dark mode is on.
+const setTheme = (theme) => {
+    htmlElement.setAttribute('data-theme', theme);
+    themeToggle.setAttribute('aria-checked', theme === 'dark');
+};
+
+themeToggle.addEventListener("click", () => {
+    // Flip the current theme (a button has no .checked, so we read data-theme instead).
+    const newTheme = htmlElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+
+    setTheme(newTheme);
     localStorage.setItem('theme', newTheme);
-}));
+
+    // Little pull animation: restart it every time the cord is clicked.
+    themeToggle.classList.remove('is-pulled');
+    void themeToggle.offsetWidth;
+    themeToggle.classList.add('is-pulled');
+});
 
 
 // IIFE (Immediately Invoked Function Expression) 
@@ -130,11 +155,7 @@ themeToggle.addEventListener("click", (() => {
     const savedTheme = localStorage.getItem('theme');
 
     if (savedTheme) {
-        htmlElement.setAttribute('data-theme', savedTheme);
-
-        if (savedTheme === 'dark') {
-            themeToggle.checked = true;
-        };
+        setTheme(savedTheme); // CHANGED: also updates the cord's state
     };
 
 })();
@@ -191,5 +212,5 @@ document.addEventListener('DOMContentLoaded', () => {
         }); // contactForm addEvent
     }; // contactForm
 
-    
+
 });
